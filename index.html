@@ -247,7 +247,7 @@ function styleExcelTable(ws,range,headerRow,options={}){
    const addr=XLSX.utils.encode_cell({r:R,c:C}),cell=ws[addr];
    if(!cell)continue;
    const isHeader=R===headerRow,fill=isHeader?'243B63':(R%2===0?'F3F6FB':'FFFFFF');
-   cell.s=excelCellStyle(fill,isHeader?'FFFFFF':'263451',isHeader,options.numericColumns?.includes(C)?'right':'left');
+   cell.s=excelCellStyle(fill,isHeader?'FFFFFF':'263451',isHeader,'center');
    if(options.currencyColumns?.includes(C)&&typeof cell.v==='number')cell.z='"RM" #,##0.00;[Red]-"RM" #,##0.00';
    if(options.countColumns?.includes(C)&&typeof cell.v==='number')cell.z='#,##0';
   }
