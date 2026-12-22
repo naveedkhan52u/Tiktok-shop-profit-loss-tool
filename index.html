@@ -80,6 +80,8 @@
 .pl-profit{display:inline-block;color:#087b5a;background:#eaf8f1;border:1px solid #c5ead8;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:800;white-space:nowrap}
 .pl-even{display:inline-block;color:#7a6417;background:#fff8df;border:1px solid #f0e2a8;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:800;white-space:nowrap}
 .pl-unmatched{display:inline-block;color:#647084;background:#f0f2f6;border:1px solid #dce1e9;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:700;white-space:normal}
+
+.excel-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-color:#b9dfce;color:#087b5a;background:#f0faf5}.excel-btn:hover{background:#e4f5eb}.excel-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}@media(max-width:700px){.toolbar-actions .excel-btn{flex:1;padding:0 7px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -119,7 +121,7 @@
 </div>
 <div class="section-head"><div class="section-title"><span class="step">02</span> Extracted Order Preview</div><div class="section-note">Required fields extracted from your original worksheet</div></div>
 <section class="preview-card">
-  <div class="preview-toolbar"><div class="preview-heading"><strong>Live Preview</strong><span class="count" id="recordCount">0 records</span></div><div class="toolbar-actions"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search order, SKU or product..." disabled></label><button class="light-btn" id="clearSearch" type="button" disabled>Clear search</button></div></div>
+  <div class="preview-toolbar"><div class="preview-heading"><strong>Live Preview</strong><span class="count" id="recordCount">0 records</span></div><div class="toolbar-actions"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search order, SKU or product..." disabled></label><button class="light-btn" id="clearSearch" type="button" disabled>Clear search</button><button class="light-btn excel-btn" id="downloadPreviewBtn" type="button" title="Download live preview as Excel" aria-label="Download live preview as Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> Preview Excel</button><button class="light-btn excel-btn" id="downloadSummaryBtn" type="button" title="Download summary cards as Excel" aria-label="Download summary cards as Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> Cards Excel</button></div></div>
   <div id="tableArea"><div class="empty"><div class="empty-icon">▤</div><strong>Your extracted orders will appear here</strong><span>Upload an Excel file above to generate the live preview.</span></div></div>
   <div class="table-footer"><span id="showingText">Waiting for an Excel file</span><div class="pagination"><button class="page-btn" id="prevBtn" disabled>← Previous</button><span class="page-current" id="pageText">Page 0 of 0</span><button class="page-btn" id="nextBtn" disabled>Next →</button></div></div>
 </section>
@@ -235,6 +237,38 @@ function render(){
  $('showingText').textContent=total?'Showing all '+total.toLocaleString()+' extracted records · Scroll inside the table to view more':'0 records';
  $('pageText').textContent=total?'Scrollable preview':'';$('prevBtn').disabled=true;$('nextBtn').disabled=true;
 }
+function downloadPreviewExcel(){
+ if(!state.filtered.length){showToast('No preview records available to export.');return}
+ const data=state.filtered.map((r,i)=>{
+  const result=productProfitLoss(r),revenue=productRevenue(r);
+  let plStatus='Product Not found',plValue='';
+  if(result.status==='profit'){plStatus='PROFIT';plValue=result.value}
+  else if(result.status==='loss'){plStatus='LOSS';plValue=result.value}
+  else if(result.status==='break-even'){plStatus='BREAK-EVEN';plValue=0}
+  else if(result.status==='invalid-price')plStatus='Invalid database price';
+  else if(result.status==='missing-revenue')plStatus='Revenue unavailable';
+  else if(result.status==='missing-id')plStatus='Product Not found';
+  return {'S#':i+1,'Order ID':display(r.order),'Product ID (SKU ID)':display(r.sku),'Product Name':display(r.product),'Quantity':display(r.quantity),'Subtotal before discounts':numericValue(r.subtotal),'Total Fees':numericValue(r.fees)===null?'':Math.abs(numericValue(r.fees)),'Product Revenue':revenue===null?'':revenue,'Profit / Loss':plStatus,'Profit / Loss Value':plValue};
+ });
+ const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=[{wch:8},{wch:25},{wch:25},{wch:42},{wch:12},{wch:24},{wch:16},{wch:18},{wch:22},{wch:20}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Live Preview');
+ XLSX.writeFile(wb,'ShopLedger_Live_Preview.xlsx');showToast('Live Preview Excel downloaded.');
+}
+function downloadSummaryExcel(){
+ const cards=[
+  ['Total Orders',new Set(state.rows.map(r=>String(r.order??'').trim()).filter(Boolean)).size,'Unique order IDs'],
+  ['Total Revenue',state.rows.reduce((s,r)=>s+(numericValue(r.subtotal)??0),0),'Sum of subtotal before discounts'],
+  ['Total Commission',state.rows.reduce((s,r)=>s+Math.abs(numericValue(r.fees)??0),0),'Sum of absolute Total Fees'],
+  ['Total Earning Deduction',state.rows.reduce((s,r)=>s+(productRevenue(r)??0),0),'Product Revenue after fee deduction'],
+  ['Total Profit',state.rows.reduce((s,r)=>{const x=productProfitLoss(r);return s+(x.status==='profit'?x.value:0)},0),'Sum of positive matched product results'],
+  ['Total Loss',state.rows.reduce((s,r)=>{const x=productProfitLoss(r);return s+(x.status==='loss'?Math.abs(x.value):0)},0),'Sum of absolute negative matched product results']
+ ];
+ const rows=[['ShopLedger Financial Summary'],['Source Excel Report',state.fileName||'Not uploaded'],['Product Database',state.databaseFileName||'Not uploaded'],[],['Summary Card','Value (RM / Count)','Calculation']];
+ cards.forEach(x=>rows.push(x));
+ const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:30},{wch:22},{wch:55}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Financial Summary');
+ XLSX.writeFile(wb,'ShopLedger_Financial_Summary.xlsx');showToast('Financial Summary Excel downloaded.');
+}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sortBy(key){if(state.sortKey===key)state.sortDir*=-1;else{state.sortKey=key;state.sortDir=1}state.filtered.sort((a,b)=>String(a[key]??'').localeCompare(String(b[key]??''),undefined,{numeric:true,sensitivity:'base'})*state.sortDir);state.page=1;render()}
 function applySearch(){const q=norm($('searchInput').value);state.filtered=state.rows.filter(r=>!q||['order','sku','product','quantity','subtotal','fees'].some(k=>norm(r[k]).includes(q)));state.page=1;render()}
@@ -253,7 +287,7 @@ async function loadFile(file){
   $('fileName').textContent=file.name;$('fileDetail').textContent=(file.size/1024).toFixed(1)+' KB · '+wb.SheetNames[0]+' · Header found on row '+(header.row+1);$('fileStatus').textContent='✓ Extracted';$('fileStatus').style.background='#e6f8f3';$('fileStatus').style.color='#078875';$('searchInput').disabled=false;$('clearSearch').disabled=false;render();showToast(data.length+' order records extracted successfully.');
  }catch(err){state.rows=[];state.filtered=[];$('fileStatus').textContent='Needs attention';$('fileStatus').style.background='#fff0f0';$('fileStatus').style.color='#c34b59';$('fileDetail').textContent=err.message;$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">!</div><strong>Could not extract the order data</strong><span>'+escapeHtml(err.message)+'</span></div>';$('recordCount').textContent='0 records';$('showingText').textContent='Extraction failed';$('pageText').textContent='Page 0 of 0';showToast('Excel extraction failed. Check the file structure.')}
 }
-$('browseBtn').addEventListener('click',()=>$('fileInput').click());
+$('downloadPreviewBtn').addEventListener('click',downloadPreviewExcel);\n$('downloadSummaryBtn').addEventListener('click',downloadSummaryExcel);\n$('browseBtn').addEventListener('click',()=>$('fileInput').click());
 $('databaseBrowseBtn').addEventListener('click',()=>$('databaseFileInput').click());
 $('databaseFileInput').addEventListener('change',e=>loadDatabaseFile(e.target.files[0]));
 $('databaseDropzone').addEventListener('dragover',e=>{e.preventDefault();$('databaseDropzone').classList.add('drag')});
