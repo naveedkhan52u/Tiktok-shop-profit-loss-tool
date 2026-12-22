@@ -75,6 +75,11 @@
 .data-table th:nth-child(7),.data-table td:nth-child(7){width:200px!important}
 .data-table th:nth-child(8),.data-table td:nth-child(8){width:200px!important}
 .data-table th:nth-child(9),.data-table td:nth-child(9){width:200px!important}
+
+.pl-loss{display:inline-block;color:#c43d4d;background:#fff0f1;border:1px solid #f3c9ce;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:800;white-space:nowrap}
+.pl-profit{display:inline-block;color:#087b5a;background:#eaf8f1;border:1px solid #c5ead8;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:800;white-space:nowrap}
+.pl-even{display:inline-block;color:#7a6417;background:#fff8df;border:1px solid #f0e2a8;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:800;white-space:nowrap}
+.pl-unmatched{display:inline-block;color:#647084;background:#f0f2f6;border:1px solid #dce1e9;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:700;white-space:normal}
 </style>
 </head>
 <body>
@@ -158,6 +163,60 @@ function display(v){if(v===null||v===undefined||v==='')return '—';return Strin
 function numericValue(v){if(typeof v==='number')return Number.isFinite(v)?v:null;if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/[,\s]/g,'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:null}
 function formatFee(v){if(v===null||v===undefined||v==='')return '—';const n=numericValue(v);return n===null?String(v):Math.abs(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function productRevenue(r){const subtotal=numericValue(r.subtotal),fee=numericValue(r.fees);if(subtotal===null||fee===null)return null;return subtotal-Math.abs(fee)}
+function productProfitLoss(r){
+ const revenue=productRevenue(r),id=String(r.sku??'').trim();
+ if(revenue===null)return {status:'missing-revenue'};
+ if(!id)return {status:'missing-id'};
+ if(state.duplicateIds.has(id))return {status:'duplicate'};
+ if(!state.database.has(id))return {status:'not-found'};
+ const price=state.database.get(id).price;
+ if(price===null)return {status:'invalid-price'};
+ const value=revenue-price;
+ return {status:value<0?'loss':value>0?'profit':'break-even',value};
+}
+function renderProfitLoss(r){
+ const x=productProfitLoss(r);
+ if(x.status==='loss')return '<span class="pl-loss">LOSS · '+escapeHtml(formatRM(x.value))+'</span>';
+ if(x.status==='profit')return '<span class="pl-profit">PROFIT · +'+escapeHtml(formatRM(x.value))+'</span>';
+ if(x.status==='break-even')return '<span class="pl-even">BREAK-EVEN · RM 0.00</span>';
+ const labels={'missing-revenue':'Revenue unavailable','missing-id':'Product ID missing','duplicate':'Duplicate ID in database','not-found':'Product not found','invalid-price':'Invalid database price'};
+ return '<span class="pl-unmatched">'+labels[x.status]+'</span>';
+}
+function parseDatabaseRows(rows){
+ const aliases={sku:['product id','productid','sku id','sku','seller sku'],name:['product name','productname','name','product'],price:['product price','productprice','price','selling price','client price']};
+ let best=null;
+ for(let i=0;i<Math.min(rows.length,100);i++){
+  const cells=(rows[i]||[]).map(headerKey),found={};
+  for(const [key,names] of Object.entries(aliases)){const opts=names.map(headerKey),idx=cells.findIndex(v=>v&&opts.includes(v));if(idx>=0)found[key]=idx}
+  const score=Object.keys(found).length;if(!best||score>best.score)best={row:i,found,score};
+ }
+ if(!best||best.score<3)throw new Error('Required columns: Product ID, Product Name and Product Price.');
+ const database=new Map(),duplicates=new Set();let valid=0;
+ rows.slice(best.row+1).forEach(row=>{
+  const id=String(cell(row,best.found.sku)).trim();if(!id)return;
+  if(database.has(id)){duplicates.add(id);return}
+  database.set(id,{name:String(cell(row,best.found.name)).trim(),price:numericValue(cell(row,best.found.price))});valid++;
+ });
+ if(!valid)throw new Error('No product records found below the database header.');
+ return {database,duplicates,valid};
+}
+async function loadDatabaseFile(file){
+ if(!file)return;
+ if(!/\.(xlsx|xls|csv)$/i.test(file.name)){showToast('Choose an .xlsx, .xls or .csv database file.');return}
+ if(file.size>25*1024*1024){showToast('Database file is larger than 25 MB.');return}
+ $('databaseFileMeta').classList.add('show');$('databaseFileName').textContent=file.name;$('databaseFileDetail').textContent=(file.size/1024).toFixed(1)+' KB · Reading database';$('databaseFileStatus').textContent='Reading…';
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true,blankrows:false});
+  const parsed=parseDatabaseRows(rows);state.database=parsed.database;state.duplicateIds=parsed.duplicates;state.databaseFileName=file.name;
+  $('databaseFileName').textContent=file.name;$('databaseFileDetail').textContent=(file.size/1024).toFixed(1)+' KB · '+parsed.valid+' products · '+parsed.duplicates.size+' duplicate IDs flagged';
+  $('databaseFileStatus').textContent='✓ Loaded';$('databaseFileStatus').style.background='#e6f8f3';$('databaseFileStatus').style.color='#078875';
+  render();showToast(parsed.valid+' database products loaded.');
+ }catch(err){
+  state.database=new Map();state.duplicateIds=new Set();state.databaseFileName='';
+  $('databaseFileStatus').textContent='Needs attention';$('databaseFileStatus').style.background='#fff0f0';$('databaseFileStatus').style.color='#c34b59';$('databaseFileDetail').textContent=err.message;render();showToast('Database upload failed: '+err.message);
+ }
+}
 function formatRM(v){return 'RM '+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function updateSummary(){const orders=new Set(state.rows.map(r=>String(r.order??'').trim()).filter(Boolean)).size;const revenue=state.rows.reduce((sum,r)=>sum+(numericValue(r.subtotal)??0),0);const commission=state.rows.reduce((sum,r)=>sum+Math.abs(numericValue(r.fees)??0),0);const earning=state.rows.reduce((sum,r)=>sum+(productRevenue(r)??0),0);const ordersValue=document.querySelector('.orders-card .card-value');const revenueValue=document.querySelector('.revenue-card .card-value');const commissionValue=document.querySelector('.commission-card .card-value');const earningValue=document.querySelector('.deduction-card .card-value');if(ordersValue)ordersValue.textContent=orders.toLocaleString('en-MY');if(revenueValue)revenueValue.textContent=formatRM(revenue);if(commissionValue)commissionValue.textContent=formatRM(commission);if(earningValue)earningValue.textContent=formatRM(earning)}
 function copyCell(value){const text=String(value??'');if(!text)return; if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>showToast('Copied to clipboard')).catch(()=>fallbackCopy(text))}else fallbackCopy(text)}
@@ -171,7 +230,7 @@ function render(){
  $('recordCount').textContent=total.toLocaleString()+' record'+(total===1?'':'s');
  if(!items.length){$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">⌕</div><strong>No matching orders found</strong><span>Try another search term or clear the search.</span></div>'}
  else{
- const rows=items.map((r,i)=>{const revenue=productRevenue(r);return '<tr><td>'+(i+1)+'</td><td><span class="cell-value"><span class="id-text">'+escapeHtml(display(r.order))+'</span>'+copyButton(r.order,'Order ID')+'</span></td><td><span class="cell-value"><span class="id-text">'+escapeHtml(display(r.sku))+'</span>'+copyButton(r.sku,'Product ID')+'</span></td><td><span class="cell-value"><span class="product-name">'+escapeHtml(display(r.product))+'</span>'+copyButton(r.product,'Product Name')+'</span></td><td><span class="qty">'+escapeHtml(display(r.quantity))+'</span></td><td><span class="fee">'+escapeHtml(formatFee(r.subtotal))+'</span></td><td><span class="fee">'+escapeHtml(formatFee(r.fees))+'</span></td><td><span class="revenue">'+(revenue===null?'—':escapeHtml(formatFee(revenue)))+'</span></td><td><span class="fee">—</span></td></tr>'}).join('');
+ const rows=items.map((r,i)=>{const revenue=productRevenue(r);return '<tr><td>'+(i+1)+'</td><td><span class="cell-value"><span class="id-text">'+escapeHtml(display(r.order))+'</span>'+copyButton(r.order,'Order ID')+'</span></td><td><span class="cell-value"><span class="id-text">'+escapeHtml(display(r.sku))+'</span>'+copyButton(r.sku,'Product ID')+'</span></td><td><span class="cell-value"><span class="product-name">'+escapeHtml(display(r.product))+'</span>'+copyButton(r.product,'Product Name')+'</span></td><td><span class="qty">'+escapeHtml(display(r.quantity))+'</span></td><td><span class="fee">'+escapeHtml(formatFee(r.subtotal))+'</span></td><td><span class="fee">'+escapeHtml(formatFee(r.fees))+'</span></td><td><span class="revenue">'+(revenue===null?'—':escapeHtml(formatFee(revenue)))+'</span></td><td>'+renderProfitLoss(r)+'</td></tr>'}).join('');
  $('tableArea').innerHTML='<div class="table-wrap"><table class="data-table"><thead><tr><th>S#</th><th data-sort="order">Order ID ↕</th><th data-sort="sku">Product ID (SKU ID) ↕</th><th data-sort="product">Product Name ↕</th><th data-sort="quantity">Quantity ↕</th><th data-sort="subtotal">Subtotal before discounts ↕</th><th data-sort="fees">Total Fees ↕</th><th>Product Revenue</th><th>Profit / Loss</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
  document.querySelectorAll('[data-sort]').forEach(th=>th.addEventListener('click',()=>sortBy(th.dataset.sort)));document.querySelectorAll('[data-copy]').forEach(btn=>btn.addEventListener('click',()=>copyCell(btn.dataset.copy)));
  }
@@ -197,6 +256,12 @@ async function loadFile(file){
  }catch(err){state.rows=[];state.filtered=[];$('fileStatus').textContent='Needs attention';$('fileStatus').style.background='#fff0f0';$('fileStatus').style.color='#c34b59';$('fileDetail').textContent=err.message;$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">!</div><strong>Could not extract the order data</strong><span>'+escapeHtml(err.message)+'</span></div>';$('recordCount').textContent='0 records';$('showingText').textContent='Extraction failed';$('pageText').textContent='Page 0 of 0';showToast('Excel extraction failed. Check the file structure.')}
 }
 $('browseBtn').addEventListener('click',()=>$('fileInput').click());
+$('databaseBrowseBtn').addEventListener('click',()=>$('databaseFileInput').click());
+$('databaseFileInput').addEventListener('change',e=>loadDatabaseFile(e.target.files[0]));
+$('databaseDropzone').addEventListener('dragover',e=>{e.preventDefault();$('databaseDropzone').classList.add('drag')});
+$('databaseDropzone').addEventListener('dragleave',()=>$('databaseDropzone').classList.remove('drag'));
+$('databaseDropzone').addEventListener('drop',e=>{e.preventDefault();$('databaseDropzone').classList.remove('drag');loadDatabaseFile(e.dataTransfer.files[0])});
+$('databaseRemoveBtn').addEventListener('click',()=>{state.database=new Map();state.duplicateIds=new Set();state.databaseFileName='';$('databaseFileInput').value='';$('databaseFileMeta').classList.remove('show');render();showToast('Database file removed.')});
 $('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag')});
 $('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));
