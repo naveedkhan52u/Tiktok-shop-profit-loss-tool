@@ -287,7 +287,9 @@ async function loadFile(file){
   $('fileName').textContent=file.name;$('fileDetail').textContent=(file.size/1024).toFixed(1)+' KB · '+wb.SheetNames[0]+' · Header found on row '+(header.row+1);$('fileStatus').textContent='✓ Extracted';$('fileStatus').style.background='#e6f8f3';$('fileStatus').style.color='#078875';$('searchInput').disabled=false;$('clearSearch').disabled=false;render();showToast(data.length+' order records extracted successfully.');
  }catch(err){state.rows=[];state.filtered=[];$('fileStatus').textContent='Needs attention';$('fileStatus').style.background='#fff0f0';$('fileStatus').style.color='#c34b59';$('fileDetail').textContent=err.message;$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">!</div><strong>Could not extract the order data</strong><span>'+escapeHtml(err.message)+'</span></div>';$('recordCount').textContent='0 records';$('showingText').textContent='Extraction failed';$('pageText').textContent='Page 0 of 0';showToast('Excel extraction failed. Check the file structure.')}
 }
-$('downloadPreviewBtn').addEventListener('click',downloadPreviewExcel);\n$('downloadSummaryBtn').addEventListener('click',downloadSummaryExcel);\n$('browseBtn').addEventListener('click',()=>$('fileInput').click());
+$('downloadPreviewBtn').addEventListener('click',downloadPreviewExcel);
+$('downloadSummaryBtn').addEventListener('click',downloadSummaryExcel);
+$('browseBtn').addEventListener('click',()=>$('fileInput').click());
 $('databaseBrowseBtn').addEventListener('click',()=>$('databaseFileInput').click());
 $('databaseFileInput').addEventListener('change',e=>loadDatabaseFile(e.target.files[0]));
 $('databaseDropzone').addEventListener('dragover',e=>{e.preventDefault();$('databaseDropzone').classList.add('drag')});
