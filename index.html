@@ -59,15 +59,23 @@ const aliases={
  subtotal:['subtotal before discounts','subtotal before discount'],
  fees:['total fees','total fee','total fees (pkr)','total fees (usd)']
 };
-function norm(v){return String(v??'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[：:]/g,'')}
+function norm(v){return String(v??'').trim().toLowerCase().replace(/[：:]/g,'').replace(/\\s+/g,' ').trim()}
+function headerKey(v){return norm(v).replace(/[^a-z0-9]/g,'')}
 function findHeader(rows){
  let best=null;
- for(let i=0;i<Math.min(rows.length,40);i++){
-  const cells=(rows[i]||[]).map(norm);const found={};
-  for(const [key,names] of Object.entries(aliases)){const idx=cells.findIndex(c=>names.includes(c));if(idx>=0)found[key]=idx}
+ const required=['order','sku','product','quantity','fees'];
+ for(let i=0;i<Math.min(rows.length,100);i++){
+  const cells=(rows[i]||[]).map(headerKey);const found={};
+  for(const [key,names] of Object.entries(aliases)){
+   const candidates=names.map(headerKey);
+   let idx=cells.findIndex(c=>c&&candidates.includes(c));
+   if(idx<0&&key==='fees')idx=cells.findIndex(c=>c==='totalfees'||c.startsWith('totalfees'));
+   if(idx<0&&key==='subtotal')idx=cells.findIndex(c=>c.startsWith('subtotalbeforediscounts'));
+   if(idx>=0)found[key]=idx;
+  }
   const score=Object.keys(found).length;
-  if(score>(best?.score||0))best={row:i,found,score};
-  if(score===5)break;
+  const requiredCount=required.filter(k=>found[k]!==undefined).length;
+  if(!best||requiredCount>best.requiredCount||(requiredCount===best.requiredCount&&score>best.score))best={row:i,found,score,requiredCount};
  }
  return best;
 }
@@ -104,7 +112,7 @@ async function loadFile(file){
  try{
   const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array',cellDates:false});if(!wb.SheetNames.length)throw new Error('No worksheet found in this file.');
   const sheet=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true,blankrows:false});const header=findHeader(rows);
-  if(!header||header.score<6){const missing=Object.keys(aliases).filter(k=>header?.found[k]===undefined);throw new Error('Could not identify all required columns. Missing: '+missing.join(', ')+'. Check that the worksheet contains Order/Adjustment ID, SKU ID, Product name, Quantity and Total Fees.')}
+  if(!header||header.requiredCount<5){const required=['order','sku','product','quantity','fees'];const missing=required.filter(k=>header?.found[k]===undefined);throw new Error('Could not identify the required columns. Missing: '+missing.join(', ')+'. Required: Order/Adjustment ID, SKU ID, Product name, Quantity and Total Fees. Subtotal before discounts is optional for extraction.')}
   const data=rows.slice(header.row+1).filter(row=>row.some(v=>String(v??'').trim()!=='')).map(row=>({order:cell(row,header.found.order),sku:cell(row,header.found.sku),product:cell(row,header.found.product),quantity:cell(row,header.found.quantity),subtotal:cell(row,header.found.subtotal),fees:cell(row,header.found.fees)})).filter(r=>[r.order,r.sku,r.product,r.quantity,r.fees].some(v=>String(v??'').trim()!==''));
   if(!data.length)throw new Error('The header row was found, but no order records were found below it.');
   state.rows=data;state.filtered=[...data];state.page=1;state.sortKey=null;state.fileName=file.name;
