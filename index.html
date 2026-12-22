@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ShopLedger | Order & Fee Preview</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -237,6 +237,22 @@ function render(){
  $('showingText').textContent=total?'Showing all '+total.toLocaleString()+' extracted records · Scroll inside the table to view more':'0 records';
  $('pageText').textContent=total?'Scrollable preview':'';$('prevBtn').disabled=true;$('nextBtn').disabled=true;
 }
+function excelCellStyle(fill='FFFFFF',fontColor='263451',bold=false,align='left'){
+ return {fill:{patternType:'solid',fgColor:{rgb:fill}},font:{name:'Arial',sz:10,bold,color:{rgb:fontColor}},alignment:{vertical:'center',horizontal:align,wrapText:true},border:{top:{style:'thin',color:{rgb:'D5DCE8'}},bottom:{style:'thin',color:{rgb:'D5DCE8'}},left:{style:'thin',color:{rgb:'D5DCE8'}},right:{style:'thin',color:{rgb:'D5DCE8'}}}};
+}
+function styleExcelTable(ws,range,headerRow,options={}){
+ const ref=XLSX.utils.decode_range(range);
+ for(let R=ref.s.r;R<=ref.e.r;R++){
+  for(let C=ref.s.c;C<=ref.e.c;C++){
+   const addr=XLSX.utils.encode_cell({r:R,c:C}),cell=ws[addr];
+   if(!cell)continue;
+   const isHeader=R===headerRow,fill=isHeader?'243B63':(R%2===0?'F3F6FB':'FFFFFF');
+   cell.s=excelCellStyle(fill,isHeader?'FFFFFF':'263451',isHeader,options.numericColumns?.includes(C)?'right':'left');
+   if(options.currencyColumns?.includes(C)&&typeof cell.v==='number')cell.z='"RM" #,##0.00;[Red]-"RM" #,##0.00';
+   if(options.countColumns?.includes(C)&&typeof cell.v==='number')cell.z='#,##0';
+  }
+ }
+}
 function downloadPreviewExcel(){
  if(!state.filtered.length){showToast('No preview records available to export.');return}
  const data=state.filtered.map((r,i)=>{
@@ -250,9 +266,18 @@ function downloadPreviewExcel(){
   else if(result.status==='missing-id')plStatus='Product Not found';
   return {'S#':i+1,'Order ID':display(r.order),'Product ID (SKU ID)':display(r.sku),'Product Name':display(r.product),'Quantity':display(r.quantity),'Subtotal before discounts':numericValue(r.subtotal),'Total Fees':numericValue(r.fees)===null?'':Math.abs(numericValue(r.fees)),'Product Revenue':revenue===null?'':revenue,'Profit / Loss':plStatus,'Profit / Loss Value':plValue};
  });
- const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=[{wch:8},{wch:25},{wch:25},{wch:42},{wch:12},{wch:24},{wch:16},{wch:18},{wch:22},{wch:20}];
+ const ws=XLSX.utils.json_to_sheet(data);
+ ws['!cols']=[{wch:8},{wch:25},{wch:25},{wch:42},{wch:12},{wch:24},{wch:16},{wch:18},{wch:22},{wch:20}];
+ const lastRow=data.length,lastCol=9;
+ styleExcelTable(ws,'A1:J'+(lastRow+1),0,{numericColumns:[0,4,5,6,7,9],currencyColumns:[5,6,7,9],countColumns:[0,4]});
+ for(let R=1;R<=lastRow;R++){
+  const status=ws['I'+(R+1)],value=ws['J'+(R+1)];
+  if(status&&status.v==='PROFIT'){status.s={...status.s,font:{name:'Arial',sz:10,bold:true,color:{rgb:'087B5A'}}};if(value)value.s={...value.s,font:{name:'Arial',sz:10,bold:true,color:{rgb:'087B5A'}}}}
+  else if(status&&status.v==='LOSS'){status.s={...status.s,font:{name:'Arial',sz:10,bold:true,color:{rgb:'C43D4D'}}};if(value)value.s={...value.s,font:{name:'Arial',sz:10,bold:true,color:{rgb:'C43D4D'}}}}
+ }
+ ws['!autofilter']={ref:'A1:J'+(lastRow+1)};ws['!freeze']={xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Live Preview');
- XLSX.writeFile(wb,'ShopLedger_Live_Preview.xlsx');showToast('Live Preview Excel downloaded.');
+ XLSX.writeFile(wb,'ShopLedger_Live_Preview.xlsx');showToast('Formatted Live Preview Excel downloaded.');
 }
 function downloadSummaryExcel(){
  const cards=[
@@ -263,11 +288,18 @@ function downloadSummaryExcel(){
   ['Total Profit',state.rows.reduce((s,r)=>{const x=productProfitLoss(r);return s+(x.status==='profit'?x.value:0)},0),'Sum of positive matched product results'],
   ['Total Loss',state.rows.reduce((s,r)=>{const x=productProfitLoss(r);return s+(x.status==='loss'?Math.abs(x.value):0)},0),'Sum of absolute negative matched product results']
  ];
- const rows=[['ShopLedger Financial Summary'],['Source Excel Report',state.fileName||'Not uploaded'],['Product Database',state.databaseFileName||'Not uploaded'],[],['Summary Card','Value (RM / Count)','Calculation']];
+ const rows=[['SHOPLEDGER · FINANCIAL SUMMARY'],['Source Excel Report',state.fileName||'Not uploaded'],['Product Database',state.databaseFileName||'Not uploaded'],[],['Summary Card','Value (RM / Count)','Calculation']];
  cards.forEach(x=>rows.push(x));
- const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:30},{wch:22},{wch:55}];
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=[{wch:30},{wch:24},{wch:58}];
+ ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:2}}];
+ ws['A1'].s={fill:{patternType:'solid',fgColor:{rgb:'243B63'}},font:{name:'Arial',sz:16,bold:true,color:{rgb:'FFFFFF'}},alignment:{vertical:'center',horizontal:'left'},border:{bottom:{style:'medium',color:{rgb:'3978EE'}}}};
+ for(let R=1;R<=2;R++)for(let C=0;C<3;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(ws[a])ws[a].s=excelCellStyle(R===1?'F3F6FB':'FFFFFF','52617E',C===0)}
+ styleExcelTable(ws,'A5:C11',4,{numericColumns:[1],currencyColumns:[1]});
+ ws['!rows']=[{hpt:30},{hpt:22},{hpt:22},{hpt:9},{hpt:26},{hpt:24},{hpt:24},{hpt:24},{hpt:24},{hpt:24},{hpt:24}];
+ ws['!autofilter']={ref:'A5:C11'};ws['!freeze']={xSplit:0,ySplit:5,topLeftCell:'A6',activePane:'bottomLeft',state:'frozen'};
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Financial Summary');
- XLSX.writeFile(wb,'ShopLedger_Financial_Summary.xlsx');showToast('Financial Summary Excel downloaded.');
+ XLSX.writeFile(wb,'ShopLedger_Financial_Summary.xlsx');showToast('Formatted Financial Summary Excel downloaded.');
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sortBy(key){if(state.sortKey===key)state.sortDir*=-1;else{state.sortKey=key;state.sortDir=1}state.filtered.sort((a,b)=>String(a[key]??'').localeCompare(String(b[key]??''),undefined,{numeric:true,sensitivity:'base'})*state.sortDir);state.page=1;render()}
