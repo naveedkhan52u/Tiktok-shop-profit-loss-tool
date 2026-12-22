@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopLedger | Order & Fee Preview</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17233d;--muted:#74809a;--line:#e7ebf3;--bg:#f5f7fc;--purple:#6857e8;--blue:#3978ee;--teal:#0da995;--shadow:0 12px 35px rgba(33,48,85,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}button,input{font:inherit}.app{max-width:1440px;margin:auto;padding:28px 34px 50px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#6d5ce8,#3d83ef);display:grid;place-items:center;color:white;font-size:21px;box-shadow:0 8px 18px #6658e83d}.brand-name{font:800 19px Manrope,sans-serif;letter-spacing:-.5px}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}.top-pill{background:#eaf8f5;color:#078875;padding:9px 13px;border-radius:30px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#12b99f}.hero{background:linear-gradient(115deg,#5546d9 0%,#6260e8 52%,#4388ed 100%);border-radius:23px;padding:29px 32px;color:white;position:relative;overflow:hidden;box-shadow:0 15px 35px #6158d52c}.hero:after{content:'';position:absolute;width:290px;height:290px;border:1px solid #ffffff20;border-radius:50%;right:8%;top:-190px;box-shadow:0 0 0 35px #ffffff0b,0 0 0 70px #ffffff08}.hero h1{font:800 26px Manrope,sans-serif;margin:0 0 8px;letter-spacing:-.7px}.hero p{margin:0;color:#e6e9ff;font-size:13px;max-width:590px;line-height:1.7}.hero-tag{display:inline-flex;margin-top:17px;background:#ffffff20;border:1px solid #ffffff30;padding:7px 11px;border-radius:8px;font-size:11px;font-weight:700}.section-head{display:flex;align-items:center;justify-content:space-between;margin:27px 2px 13px}.section-title{font:800 15px Manrope,sans-serif;display:flex;align-items:center;gap:9px}.step{width:25px;height:25px;border-radius:8px;background:#eeeaff;color:#6253db;display:grid;place-items:center;font-size:11px}.section-note{font-size:11px;color:var(--muted)}.upload-card,.preview-card{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.upload-card{padding:17px}.dropzone{border:1.5px dashed #c9c9f1;background:linear-gradient(120deg,#faf9ff,#f5f9ff);border-radius:13px;min-height:174px;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;transition:.2s}.dropzone.drag{border-color:var(--purple);background:#f0efff;transform:scale(.995)}.upload-icon{width:49px;height:49px;border-radius:15px;background:#e9e7ff;color:#6657df;display:grid;place-items:center;margin:0 auto 11px}.upload-icon svg{width:24px;height:24px}.drop-title{font-weight:800;font-size:14px}.drop-copy{font-size:11px;color:var(--muted);margin:6px 0 13px}.primary-btn{border:0;background:linear-gradient(110deg,#6554df,#477ce9);color:white;padding:10px 17px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 5px 12px #6554df2c}.primary-btn:hover{filter:brightness(1.06)}.file-meta{display:none;margin-top:13px;background:#f7f9fd;border:1px solid var(--line);padding:12px 14px;border-radius:11px;align-items:center;gap:11px}.file-meta.show{display:flex}.file-icon{width:35px;height:35px;border-radius:9px;background:#e5f7ef;color:#0a9c70;display:grid;place-items:center;font-size:17px}.file-info{min-width:0;flex:1}.file-name{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-detail{font-size:10px;color:var(--muted);margin-top:3px}.status{font-size:10px;color:#078875;background:#e6f8f3;padding:6px 9px;border-radius:20px;font-weight:700}.remove-btn{border:0;background:#fff0f0;color:#d34f5b;border-radius:8px;width:29px;height:29px;cursor:pointer}.preview-card{overflow:hidden}.preview-toolbar{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.preview-heading{display:flex;align-items:center;gap:9px}.preview-heading strong{font:800 14px Manrope}.count{font-size:10px;background:#eeeaff;color:#6253db;padding:5px 8px;border-radius:20px;font-weight:700}.toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.search{position:relative}.search input{height:34px;width:220px;border:1px solid var(--line);border-radius:8px;padding:0 11px 0 32px;outline:none;font-size:11px;background:#fafbfe}.search input:focus{border-color:#9288ec;box-shadow:0 0 0 3px #7162e817}.search span{position:absolute;left:11px;top:8px;color:#98a1b5;font-size:14px}.light-btn{height:34px;padding:0 11px;border:1px solid var(--line);background:white;border-radius:8px;color:#59657e;font-size:10px;font-weight:700;cursor:pointer}.light-btn:hover{background:#f6f7fc}.table-wrap{overflow:auto;min-height:220px}.data-table{width:100%;border-collapse:separate;border-spacing:0;min-width:900px}.data-table th{background:#f5f6fc;color:#596580;text-align:left;padding:12px 14px;font-size:10px;text-transform:uppercase;letter-spacing:.45px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e8ebf3}.data-table th:first-child{width:58px;text-align:center}.data-table td{padding:12px 14px;border-bottom:1px solid #eef0f5;font-size:11px;color:#34415d;vertical-align:middle}.data-table tbody tr:hover{background:#fafaff}.data-table tbody tr:last-child td{border-bottom:0}.data-table td:first-child{text-align:center;color:#8a93a8;font-weight:700}.data-table th:nth-child(2),.data-table td:nth-child(2){min-width:190px}.data-table th:nth-child(3),.data-table td:nth-child(3){min-width:165px}.data-table th:nth-child(4),.data-table td:nth-child(4){min-width:250px}.data-table th:nth-child(5),.data-table td:nth-child(5){text-align:center;width:90px}.data-table th:nth-child(6),.data-table td:nth-child(6){text-align:right;min-width:125px}.id-text{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;color:#52617e}.product-name{font-weight:600;color:#263451;max-width:340px}.qty{display:inline-flex;min-width:27px;justify-content:center;padding:4px 8px;border-radius:6px;background:#eef4ff;color:#3971d7;font-weight:800}.fee{font-weight:800;color:#263451;font-variant-numeric:tabular-nums}.empty{height:245px;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;color:var(--muted)}.empty-icon{width:52px;height:52px;border-radius:16px;background:#f0f1fa;display:grid;place-items:center;font-size:22px;margin-bottom:11px}.empty strong{font-size:12px;color:#53607a}.empty span{font-size:10px;margin-top:5px}.table-footer{padding:12px 18px;background:#fbfcff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);gap:10px;flex-wrap:wrap}.pagination{display:flex;align-items:center;gap:6px}.page-btn{border:1px solid var(--line);background:white;border-radius:6px;padding:5px 9px;color:#59657e;font-size:10px;cursor:pointer}.page-btn:disabled{opacity:.4;cursor:not-allowed}.page-current{font-weight:700;color:#6253db}.footer-note{text-align:center;font-size:10px;color:#9aa3b5;margin-top:21px}.toast{position:fixed;right:22px;bottom:22px;background:#202c48;color:white;padding:12px 16px;border-radius:10px;font-size:11px;box-shadow:0 10px 30px #18233b30;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;z-index:5}.toast.show{opacity:1;transform:translateY(0)}@media(max-width:700px){.app{padding:17px 13px 35px}.topbar{margin-bottom:19px}.brand-name{font-size:16px}.hero{padding:23px 20px;border-radius:17px}.hero h1{font-size:21px}.hero p{font-size:12px}.section-head{margin-top:21px}.section-note{display:none}.upload-card{padding:10px}.dropzone{min-height:165px}.preview-toolbar{align-items:flex-start;padding:14px}.toolbar-actions{width:100%}.search{flex:1}.search input{width:100%}.table-wrap{min-height:190px}.table-footer{padding:11px 13px}.status{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">▦</div><div><div class="brand-name">ShopLedger</div><div class="brand-sub">ORDER DATA WORKSPACE</div></div></div>
+  <div class="top-pill"><span class="dot"></span> Browser-based processing</div>
+</header>
+<section class="hero">
+  <h1>Order & Fee Data Preview</h1>
+  <p>Upload your TikTok Shop Excel report and turn the rough spreadsheet into a clean, organized order table. Your file is processed directly in this browser.</p>
+  <span class="hero-tag">✦ &nbsp; Simple upload · Clean data · Live preview</span>
+</section>
+<div class="section-head"><div class="section-title"><span class="step">01</span> Upload Excel Report</div><div class="section-note">Supported formats: .xlsx, .xls, .csv</div></div>
+<section class="upload-card">
+  <div class="dropzone" id="dropzone">
+    <div><div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg></div><div class="drop-title">Drop your Excel file here</div><div class="drop-copy">or select a file from your computer · Maximum file size 25 MB</div><button class="primary-btn" id="browseBtn" type="button">Choose Excel File</button><input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  </div>
+  <div class="file-meta" id="fileMeta"><div class="file-icon">▤</div><div class="file-info"><div class="file-name" id="fileName">—</div><div class="file-detail" id="fileDetail">—</div></div><span class="status" id="fileStatus">Extracted</span><button class="remove-btn" id="removeBtn" title="Remove file" type="button">×</button></div>
+</section>
+<div class="section-head"><div class="section-title"><span class="step">02</span> Extracted Order Preview</div><div class="section-note">Required fields extracted from your original worksheet</div></div>
+<section class="preview-card">
+  <div class="preview-toolbar"><div class="preview-heading"><strong>Live Preview</strong><span class="count" id="recordCount">0 records</span></div><div class="toolbar-actions"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search order, SKU or product..." disabled></label><button class="light-btn" id="clearSearch" type="button" disabled>Clear search</button></div></div>
+  <div id="tableArea"><div class="empty"><div class="empty-icon">▤</div><strong>Your extracted orders will appear here</strong><span>Upload an Excel file above to generate the live preview.</span></div></div>
+  <div class="table-footer"><span id="showingText">Waiting for an Excel file</span><div class="pagination"><button class="page-btn" id="prevBtn" disabled>← Previous</button><span class="page-current" id="pageText">Page 0 of 0</span><button class="page-btn" id="nextBtn" disabled>Next →</button></div></div>
+</section>
+<div class="footer-note">ShopLedger · Excel data is processed locally in your browser. No file is uploaded to a server.</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const state={rows:[],filtered:[],page:1,pageSize:25,sortKey:null,sortDir:1,fileName:''};
+const aliases={
+ order:['order/adjustment id','order id','order id / adjustment id','orderid'],
+ sku:['sku id','sku','seller sku','product id','sku id (product id)'],
+ product:['product name','product','商品名称'],
+ quantity:['quantity','qty','order quantity'],
+ fees:['total fees','total fee','total fees (pkr)','total fees (usd)']
+};
+function norm(v){return String(v??'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[：:]/g,'')}
+function findHeader(rows){
+ let best=null;
+ for(let i=0;i<Math.min(rows.length,40);i++){
+  const cells=(rows[i]||[]).map(norm);const found={};
+  for(const [key,names] of Object.entries(aliases)){const idx=cells.findIndex(c=>names.includes(c));if(idx>=0)found[key]=idx}
+  const score=Object.keys(found).length;
+  if(score>(best?.score||0))best={row:i,found,score};
+  if(score===5)break;
+ }
+ return best;
+}
+function cell(row,index){return index===undefined?'':(row[index]??'')}
+function display(v){if(v===null||v===undefined||v==='')return '—';return String(v).trim()}
+function formatFee(v){if(v===null||v===undefined||v==='')return '—';if(typeof v==='number')return v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});return String(v)}
+function showToast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+function reset(){state.rows=[];state.filtered=[];state.page=1;state.sortKey=null;state.fileName='';$('fileInput').value='';$('fileMeta').classList.remove('show');$('recordCount').textContent='0 records';$('searchInput').value='';$('searchInput').disabled=true;$('clearSearch').disabled=true;$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">▤</div><strong>Your extracted orders will appear here</strong><span>Upload an Excel file above to generate the live preview.</span></div>';$('showingText').textContent='Waiting for an Excel file';$('pageText').textContent='Page 0 of 0';$('prevBtn').disabled=true;$('nextBtn').disabled=true}
+function render(){
+ const total=state.filtered.length,pages=Math.ceil(total/state.pageSize);if(state.page>Math.max(1,pages))state.page=Math.max(1,pages);
+ const start=(state.page-1)*state.pageSize,items=state.filtered.slice(start,start+state.pageSize);
+ $('recordCount').textContent=total.toLocaleString()+' record'+(total===1?'':'s');
+ if(!items.length){$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">⌕</div><strong>No matching orders found</strong><span>Try another search term or clear the search.</span></div>'}
+ else{
+ const rows=items.map((r,i)=>'<tr><td>'+(start+i+1)+'</td><td><span class="id-text">'+escapeHtml(display(r.order))+'</span></td><td><span class="id-text">'+escapeHtml(display(r.sku))+'</span></td><td><div class="product-name">'+escapeHtml(display(r.product))+'</div></td><td><span class="qty">'+escapeHtml(display(r.quantity))+'</span></td><td><span class="fee">'+escapeHtml(formatFee(r.fees))+'</span></td></tr>').join('');
+ $('tableArea').innerHTML='<div class="table-wrap"><table class="data-table"><thead><tr><th>S#</th><th data-sort="order">Order ID ↕</th><th data-sort="sku">Product ID (SKU ID) ↕</th><th data-sort="product">Product Name ↕</th><th data-sort="quantity">Quantity ↕</th><th data-sort="fees">Total Fees ↕</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ document.querySelectorAll('[data-sort]').forEach(th=>th.addEventListener('click',()=>sortBy(th.dataset.sort)));
+ }
+ $('showingText').textContent=total?'Showing '+(start+1)+'–'+Math.min(start+state.pageSize,total)+' of '+total.toLocaleString()+' extracted records':'0 records';
+ $('pageText').textContent='Page '+(pages?state.page:0)+' of '+pages;$('prevBtn').disabled=state.page<=1;$('nextBtn').disabled=state.page>=pages||pages===0;
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sortBy(key){if(state.sortKey===key)state.sortDir*=-1;else{state.sortKey=key;state.sortDir=1}state.filtered.sort((a,b)=>String(a[key]??'').localeCompare(String(b[key]??''),undefined,{numeric:true,sensitivity:'base'})*state.sortDir);state.page=1;render()}
+function applySearch(){const q=norm($('searchInput').value);state.filtered=state.rows.filter(r=>!q||['order','sku','product','quantity','fees'].some(k=>norm(r[k]).includes(q)));state.page=1;render()}
+async function loadFile(file){
+ if(!file)return;
+ if(!/\.(xlsx|xls|csv)$/i.test(file.name)){showToast('Please choose an .xlsx, .xls or .csv file.');return}
+ if(file.size>25*1024*1024){showToast('File is larger than the 25 MB limit.');return}
+ $('fileStatus').textContent='Reading…';$('fileMeta').classList.add('show');$('fileName').textContent=file.name;$('fileDetail').textContent=(file.size/1024).toFixed(1)+' KB · Reading worksheet';$('fileStatus').style.background='#fff5df';$('fileStatus').style.color='#a46b08';
+ try{
+  const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array',cellDates:false});if(!wb.SheetNames.length)throw new Error('No worksheet found in this file.');
+  const sheet=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true,blankrows:false});const header=findHeader(rows);
+  if(!header||header.score<5){const missing=Object.keys(aliases).filter(k=>header?.found[k]===undefined);throw new Error('Could not identify all required columns. Missing: '+missing.join(', ')+'. Check that the worksheet contains Order/Adjustment ID, SKU ID, Product name, Quantity and Total Fees.')}
+  const data=rows.slice(header.row+1).filter(row=>row.some(v=>String(v??'').trim()!=='')).map(row=>({order:cell(row,header.found.order),sku:cell(row,header.found.sku),product:cell(row,header.found.product),quantity:cell(row,header.found.quantity),fees:cell(row,header.found.fees)})).filter(r=>[r.order,r.sku,r.product,r.quantity,r.fees].some(v=>String(v??'').trim()!==''));
+  if(!data.length)throw new Error('The header row was found, but no order records were found below it.');
+  state.rows=data;state.filtered=[...data];state.page=1;state.sortKey=null;state.fileName=file.name;
+  $('fileName').textContent=file.name;$('fileDetail').textContent=(file.size/1024).toFixed(1)+' KB · '+wb.SheetNames[0]+' · Header found on row '+(header.row+1);$('fileStatus').textContent='✓ Extracted';$('fileStatus').style.background='#e6f8f3';$('fileStatus').style.color='#078875';$('searchInput').disabled=false;$('clearSearch').disabled=false;render();showToast(data.length+' order records extracted successfully.');
+ }catch(err){state.rows=[];state.filtered=[];$('fileStatus').textContent='Needs attention';$('fileStatus').style.background='#fff0f0';$('fileStatus').style.color='#c34b59';$('fileDetail').textContent=err.message;$('tableArea').innerHTML='<div class="empty"><div class="empty-icon">!</div><strong>Could not extract the order data</strong><span>'+escapeHtml(err.message)+'</span></div>';$('recordCount').textContent='0 records';$('showingText').textContent='Extraction failed';$('pageText').textContent='Page 0 of 0';showToast('Excel extraction failed. Check the file structure.')}
+}
+$('browseBtn').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
+$('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag')});
+$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));
+$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('drag');loadFile(e.dataTransfer.files[0])});
+$('removeBtn').addEventListener('click',reset);
+$('searchInput').addEventListener('input',applySearch);
+$('clearSearch').addEventListener('click',()=>{$('searchInput').value='';applySearch()});
+$('prevBtn').addEventListener('click',()=>{state.page--;render()});
+$('nextBtn').addEventListener('click',()=>{state.page++;render()});
+</script>
+</body>
+</html>
