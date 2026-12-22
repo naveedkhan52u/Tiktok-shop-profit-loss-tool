@@ -166,7 +166,6 @@ function productProfitLoss(r){
  const revenue=productRevenue(r),id=String(r.sku??'').trim();
  if(revenue===null)return {status:'missing-revenue'};
  if(!id)return {status:'missing-id'};
- if(state.duplicateIds.has(id))return {status:'duplicate'};
  if(!state.database.has(id))return {status:'not-found'};
  const price=state.database.get(id).price;
  if(price===null)return {status:'invalid-price'};
@@ -178,7 +177,7 @@ function renderProfitLoss(r){
  if(x.status==='loss')return '<span class="pl-loss">LOSS · '+escapeHtml(formatRM(x.value))+'</span>';
  if(x.status==='profit')return '<span class="pl-profit">PROFIT · +'+escapeHtml(formatRM(x.value))+'</span>';
  if(x.status==='break-even')return '<span class="pl-even">BREAK-EVEN · RM 0.00</span>';
- const labels={'missing-revenue':'Revenue unavailable','missing-id':'Product ID missing','duplicate':'Duplicate ID in database','not-found':'Product not found','invalid-price':'Invalid database price'};
+ const labels={'missing-revenue':'Revenue unavailable','missing-id':'Product Not found','not-found':'Product Not found','invalid-price':'Invalid database price'};
  return '<span class="pl-unmatched">'+labels[x.status]+'</span>';
 }
 function parseDatabaseRows(rows){
