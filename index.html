@@ -43,6 +43,24 @@
  .qty{font-size:7px;min-width:16px;padding:2px}
 }
 
+/* Two compact upload panels */
+.upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.upload-grid .upload-card{padding:14px;min-width:0}
+.upload-heading{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.upload-heading strong{display:block;font:800 13px Manrope,sans-serif;color:#25314b}
+.upload-heading small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.upload-heading .step{margin:0}
+.database-step{background:#e4f5ed;color:#16865c}
+.compact-dropzone{min-height:112px;padding:12px}
+.compact-dropzone .upload-icon{width:34px;height:34px;border-radius:10px;margin:0 auto 6px}
+.compact-dropzone .upload-icon svg{width:18px;height:18px}
+.compact-dropzone .drop-title{font-size:12px}
+.compact-dropzone .drop-copy{font-size:10px;margin:4px 0 8px}
+.compact-dropzone .primary-btn{padding:8px 13px;font-size:10px}
+.database-dropzone{background:linear-gradient(120deg,#f7fcf9,#f3fbf7);border-color:#b9dfce}
+.database-upload-icon{background:#e3f4eb;color:#16865c;font-size:18px}
+.database-btn{background:linear-gradient(110deg,#16865c,#2aab7b);box-shadow:0 5px 12px #16865c2c}
+@media(max-width:700px){.upload-grid{grid-template-columns:1fr;gap:10px}}
 /* Final horizontal-scroll layout: keep every preview column accessible */
 #tableArea{overflow:hidden!important}
 .table-wrap{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:scroll!important;overflow-y:auto!important;scrollbar-width:thin;scrollbar-color:#71839e #e5eaf2}
@@ -79,12 +97,22 @@
   <div class="summary-card loss-card"><div class="card-label">↘ &nbsp; Total Loss</div><div class="card-value">—</div><div class="card-foot">Calculation coming next</div></div>
 </section>
 <div class="section-head"><div class="section-title"><span class="step">01</span> Upload Excel Report</div><div class="section-note">Supported formats: .xlsx, .xls, .csv</div></div>
+<div class="upload-grid">
 <section class="upload-card">
-  <div class="dropzone" id="dropzone">
-    <div><div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg></div><div class="drop-title">Drop your Excel file here</div><div class="drop-copy">or select a file from your computer · Maximum file size 25 MB</div><button class="primary-btn" id="browseBtn" type="button">Choose Excel File</button><input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <div class="upload-heading"><span class="step">01</span><div><strong>Upload Excel Report</strong><small>TikTok Shop source orders</small></div></div>
+  <div class="dropzone compact-dropzone" id="dropzone">
+    <div><div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg></div><div class="drop-title">Source Excel Report</div><div class="drop-copy">Order details · XLSX, XLS or CSV · Max 25 MB</div><button class="primary-btn" id="browseBtn" type="button">Choose Source File</button><input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden></div>
   </div>
-  <div class="file-meta" id="fileMeta"><div class="file-icon">▤</div><div class="file-info"><div class="file-name" id="fileName">—</div><div class="file-detail" id="fileDetail">—</div></div><span class="status" id="fileStatus">Extracted</span><button class="remove-btn" id="removeBtn" title="Remove file" type="button">×</button></div>
+  <div class="file-meta" id="fileMeta"><div class="file-icon">▤</div><div class="file-info"><div class="file-name" id="fileName">—</div><div class="file-detail" id="fileDetail">—</div></div><span class="status" id="fileStatus">Extracted</span><button class="remove-btn" id="removeBtn" title="Remove source file" type="button">×</button></div>
 </section>
+<section class="upload-card database-upload-card">
+  <div class="upload-heading"><span class="step database-step">02</span><div><strong>Upload Database File</strong><small>Product ID, Product Name and Product Price</small></div></div>
+  <div class="dropzone compact-dropzone database-dropzone" id="databaseDropzone">
+    <div><div class="upload-icon database-upload-icon">▦</div><div class="drop-title">Product Database</div><div class="drop-copy">Product prices · XLSX, XLS or CSV · Max 25 MB</div><button class="primary-btn database-btn" id="databaseBrowseBtn" type="button">Choose Database File</button><input id="databaseFileInput" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  </div>
+  <div class="file-meta" id="databaseFileMeta"><div class="file-icon">▦</div><div class="file-info"><div class="file-name" id="databaseFileName">—</div><div class="file-detail" id="databaseFileDetail">—</div></div><span class="status" id="databaseFileStatus">Ready</span><button class="remove-btn" id="databaseRemoveBtn" title="Remove database file" type="button">×</button></div>
+</section>
+</div>
 <div class="section-head"><div class="section-title"><span class="step">02</span> Extracted Order Preview</div><div class="section-note">Required fields extracted from your original worksheet</div></div>
 <section class="preview-card">
   <div class="preview-toolbar"><div class="preview-heading"><strong>Live Preview</strong><span class="count" id="recordCount">0 records</span></div><div class="toolbar-actions"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search order, SKU or product..." disabled></label><button class="light-btn" id="clearSearch" type="button" disabled>Clear search</button></div></div>
@@ -96,7 +124,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
-const state={rows:[],filtered:[],page:1,sortKey:null,sortDir:1,fileName:''};
+const state={rows:[],filtered:[],page:1,sortKey:null,sortDir:1,fileName:'',database:new Map(),duplicateIds:new Set(),databaseFileName:''};
 const aliases={
  order:['order/adjustment id','order id','order id / adjustment id','orderid'],
  sku:['sku id','sku','seller sku','product id','sku id (product id)'],
