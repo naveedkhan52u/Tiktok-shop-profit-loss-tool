@@ -91,6 +91,40 @@
 .database-select-row select:disabled{background:#f3f5f7;color:#8a93a8}
 .database-help{font-size:10px;color:#74809a;margin-top:9px;line-height:1.5}
 @media(max-width:700px){.database-select-row{align-items:stretch}.database-select-row select{font-size:10px}.database-select-row .light-btn{flex:0 0 auto}}
+
+/* Ads budget calculator */
+.ads-section{margin:20px 0 25px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:var(--shadow)}
+.ads-section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.ads-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#7665df;margin-bottom:5px}
+.ads-section-heading h2{font:800 17px Manrope,sans-serif;margin:0;color:var(--ink)}
+.ads-section-heading p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.ads-heading-icon{width:39px;height:39px;border-radius:12px;background:#f0edff;color:#6958df;display:grid;place-items:center;font-size:21px;font-weight:800}
+.ads-calculator{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.9fr);gap:16px}
+.ads-controls{padding:17px;border:1px solid #e8eaf4;border-radius:13px;background:#fbfcff}
+.ads-field-label{display:block;font-size:11px;font-weight:800;color:#34415d;margin-bottom:8px}
+.ads-field-label span{color:#7b86a0;font-weight:600}
+.ads-amount-wrap{height:43px;display:flex;align-items:center;border:1px solid #dfe4ef;background:#fff;border-radius:9px;overflow:hidden}
+.ads-amount-wrap>span{padding:0 12px;color:#68748f;font-size:12px;font-weight:800;border-right:1px solid #e8ebf2;height:100%;display:flex;align-items:center}
+.ads-amount-wrap input{height:100%;width:100%;min-width:0;border:0;outline:0;padding:0 12px;color:#243451;font:700 13px 'DM Sans',sans-serif;background:transparent}
+.ads-period-head{display:flex;align-items:center;justify-content:space-between;margin-top:17px}
+.ads-period-head .ads-field-label{margin:0}
+#adsDaysLabel{font-size:10px;font-weight:800;color:#6958df}
+.ads-days-select{width:100%;height:40px;margin-top:9px;border:1px solid #dfe4ef;border-radius:9px;background:#fff;color:#263451;padding:0 11px;font:600 12px 'DM Sans',sans-serif}
+.ads-presets-label{font-size:10px;color:#78839b;font-weight:700;margin:15px 0 8px}
+.ads-presets{display:flex;gap:8px;flex-wrap:wrap}
+.ads-preset{border:1px solid #dfe3ef;background:#fff;color:#56627c;border-radius:8px;padding:8px 15px;font-size:10px;font-weight:800;cursor:pointer;transition:.15s}
+.ads-preset:hover,.ads-preset.active{border-color:#7565e8;background:#f0edff;color:#5c4bd0}
+.ads-helper{font-size:10px;color:#8490a7;margin-top:13px;line-height:1.5}
+.ads-total-card{border-radius:14px;padding:19px;color:#fff;background:linear-gradient(145deg,#293d76,#5b50c9 65%,#7764e5);box-shadow:0 12px 24px #5548b52b;display:flex;flex-direction:column;justify-content:center;min-height:255px}
+.ads-total-top{display:flex;align-items:center;gap:8px;font-size:9px;font-weight:800;letter-spacing:1px;color:#e1e4ff}
+.ads-total-icon{width:26px;height:26px;border-radius:8px;background:#ffffff20;display:grid;place-items:center;font-size:15px}
+.ads-total-label{font-size:11px;color:#e5e7ff;margin-top:17px}
+.ads-total-value{font:800 clamp(25px,3vw,34px) Manrope,sans-serif;margin-top:5px;overflow-wrap:anywhere}
+.ads-total-divider{height:1px;background:#ffffff35;margin:17px 0 11px}
+.ads-breakdown{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#e1e4ff;margin:5px 0}
+.ads-breakdown strong{color:#fff;text-align:right}
+.ads-total-note{font-size:9px;color:#d3d7fa;margin-top:13px;line-height:1.5}
+@media(max-width:760px){.ads-section{padding:15px}.ads-calculator{grid-template-columns:1fr}.ads-total-card{min-height:225px}.ads-section-heading h2{font-size:15px}}
 </style>
 </head>
 <body>
@@ -113,6 +147,37 @@
   <div class="summary-card deduction-card"><div class="card-label">↓ &nbsp; Total Earning Deduction</div><div class="card-value">—</div><div class="card-foot">After commission deduction</div></div>
   <div class="summary-card profit-card"><div class="card-label">↑ &nbsp; Total Profit</div><div class="card-value">—</div><div class="card-foot">Sum of profitable products</div></div>
   <div class="summary-card loss-card"><div class="card-label">↘ &nbsp; Total Loss</div><div class="card-value">—</div><div class="card-foot">Sum of loss-making products</div></div>
+</section>
+<section class="ads-section" aria-label="Ads budget calculator">
+  <div class="ads-section-heading">
+    <div><div class="ads-eyebrow">ADVERTISING PLANNER</div><h2>Ads Budget Calculation</h2><p>Estimate your total TikTok Shop advertising spend before running a campaign.</p></div>
+    <span class="ads-heading-icon">↗</span>
+  </div>
+  <div class="ads-calculator">
+    <div class="ads-controls">
+      <label class="ads-field-label" for="adsDailyBudget">Daily Ads Budget <span>(RM)</span></label>
+      <div class="ads-amount-wrap"><span>RM</span><input id="adsDailyBudget" type="number" min="0" step="0.01" placeholder="Enter daily amount" inputmode="decimal"></div>
+      <div class="ads-period-head"><label class="ads-field-label" for="adsDays">Running Ads Period</label><span id="adsDaysLabel">1 day</span></div>
+      <select id="adsDays" class="ads-days-select" aria-label="Select number of advertising days"></select>
+      <div class="ads-presets-label">Quick investment periods</div>
+      <div class="ads-presets">
+        <button type="button" class="ads-preset active" data-days="1">1 Day</button>
+        <button type="button" class="ads-preset" data-days="7">1 Week</button>
+        <button type="button" class="ads-preset" data-days="30">1 Month</button>
+      </div>
+      <div class="ads-helper">Choose a daily budget and campaign duration. The calculator multiplies both values.</div>
+    </div>
+    <div class="ads-total-card">
+      <div class="ads-total-top"><span class="ads-total-icon">▤</span><span>ESTIMATED AD SPEND</span></div>
+      <div class="ads-total-label">Total Amount Spending on Ads</div>
+      <div class="ads-total-value" id="adsTotalAmount">RM 0.00</div>
+      <div class="ads-total-divider"></div>
+      <div class="ads-breakdown"><span>Daily budget</span><strong id="adsDailyDisplay">RM 0.00</strong></div>
+      <div class="ads-breakdown"><span>Campaign duration</span><strong id="adsDurationDisplay">1 day</strong></div>
+      <div class="ads-breakdown"><span>Calculation</span><strong id="adsFormulaDisplay">0 × 1 day</strong></div>
+      <div class="ads-total-note">Estimated budget only. Actual advertising charges may vary.</div>
+    </div>
+  </div>
 </section>
 <div class="upload-grid">
 <section class="upload-card">
@@ -268,6 +333,22 @@ async function loadSelectedDatabase(fileName,downloadUrl){
 }
 function formatRM(v){return 'RM '+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function updateSummary(){const orders=new Set(state.rows.map(r=>String(r.order??'').trim()).filter(Boolean)).size;const revenue=state.rows.reduce((sum,r)=>sum+(numericValue(r.subtotal)??0),0);const commission=state.rows.reduce((sum,r)=>sum+Math.abs(numericValue(r.fees)??0),0);const earning=state.rows.reduce((sum,r)=>sum+(productRevenue(r)??0),0);let totalProfit=0,totalLoss=0;state.rows.forEach(r=>{const result=productProfitLoss(r);if(result.status==='profit')totalProfit+=result.value;else if(result.status==='loss')totalLoss+=Math.abs(result.value)});const ordersValue=document.querySelector('.orders-card .card-value');const revenueValue=document.querySelector('.revenue-card .card-value');const commissionValue=document.querySelector('.commission-card .card-value');const earningValue=document.querySelector('.deduction-card .card-value');const profitValue=document.querySelector('.profit-card .card-value');const lossValue=document.querySelector('.loss-card .card-value');if(ordersValue)ordersValue.textContent=orders.toLocaleString('en-MY');if(revenueValue)revenueValue.textContent=formatRM(revenue);if(commissionValue)commissionValue.textContent=formatRM(commission);if(earningValue)earningValue.textContent=formatRM(earning);if(profitValue)profitValue.textContent=formatRM(totalProfit);if(lossValue)lossValue.textContent=formatRM(totalLoss)}
+function initAdsCalculator(){
+ const days=$('adsDays');
+ days.innerHTML=Array.from({length:90},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' day'+(i?'s':'')+'</option>').join('');
+ days.value='1';
+}
+function updateAdsCalculator(){
+ const amount=Math.max(0,Number($('adsDailyBudget').value)||0);
+ const days=Math.max(1,Number($('adsDays').value)||1);
+ const duration=days+' day'+(days===1?'':'s');
+ $('adsDaysLabel').textContent=duration;
+ $('adsTotalAmount').textContent=formatRM(amount*days);
+ $('adsDailyDisplay').textContent=formatRM(amount);
+ $('adsDurationDisplay').textContent=duration;
+ $('adsFormulaDisplay').textContent=formatRM(amount)+' × '+days;
+ document.querySelectorAll('.ads-preset').forEach(btn=>btn.classList.toggle('active',Number(btn.dataset.days)===days));
+}
 function copyCell(value){const text=String(value??'');if(!text)return; if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>showToast('Copied to clipboard')).catch(()=>fallbackCopy(text))}else fallbackCopy(text)}
 function fallbackCopy(text){const el=document.createElement('textarea');el.value=text;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();try{document.execCommand('copy');showToast('Copied to clipboard')}catch(e){showToast('Could not copy this value')}el.remove()}
 function copyButton(value,label){return '<button class="cell-copy" type="button" title="Copy '+label+'" aria-label="Copy '+label+'" data-copy="'+escapeHtml(value)+'">⧉</button>'}
@@ -391,6 +472,13 @@ $('databaseSelect').addEventListener('change',e=>{
 });
 $('refreshDatabaseBtn').addEventListener('click',refreshDatabaseList);
 refreshDatabaseList();
+$('adsDailyBudget').addEventListener('input',updateAdsCalculator);
+$('adsDays').addEventListener('change',updateAdsCalculator);
+document.querySelectorAll('.ads-preset').forEach(btn=>btn.addEventListener('click',()=>{
+ $('adsDays').value=btn.dataset.days;updateAdsCalculator();
+}));
+initAdsCalculator();updateAdsCalculator();
+
 $('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag')});
 $('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));
