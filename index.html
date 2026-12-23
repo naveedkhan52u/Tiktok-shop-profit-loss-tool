@@ -82,6 +82,15 @@
 .pl-unmatched{display:inline-block;color:#647084;background:#f0f2f6;border:1px solid #dce1e9;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:700;white-space:normal}
 
 .include-summary-option{display:inline-flex;align-items:center;gap:6px;color:#53617a;font-size:10px;font-weight:700;white-space:nowrap;padding:0 4px}.include-summary-option input{width:14px;height:14px;accent-color:#16865c;cursor:pointer}@media(max-width:700px){.include-summary-option{font-size:9px;padding:0 2px}}\n.excel-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-color:#b9dfce;color:#087b5a;background:#f0faf5}.excel-btn:hover{background:#e4f5eb}.excel-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}@media(max-width:700px){.toolbar-actions .excel-btn{flex:1;padding:0 7px;font-size:9px}}
+
+/* GitHub-hosted product database selector */
+.database-selector{border:1px solid #dce9e2;background:linear-gradient(120deg,#f7fcf9,#f3fbf7);border-radius:12px;padding:13px}
+.database-select-row{display:flex;gap:9px;align-items:center}
+.database-select-row select{height:38px;min-width:0;flex:1;border:1px solid #cfe1d7;border-radius:8px;background:#fff;color:#263451;padding:0 11px;font:600 11px 'DM Sans',sans-serif;outline:none}
+.database-select-row select:focus{border-color:#16865c;box-shadow:0 0 0 3px #16865c18}
+.database-select-row select:disabled{background:#f3f5f7;color:#8a93a8}
+.database-help{font-size:10px;color:#74809a;margin-top:9px;line-height:1.5}
+@media(max-width:700px){.database-select-row{align-items:stretch}.database-select-row select{font-size:10px}.database-select-row .light-btn{flex:0 0 auto}}
 </style>
 </head>
 <body>
@@ -114,11 +123,15 @@
   <div class="file-meta" id="fileMeta"><div class="file-icon">▤</div><div class="file-info"><div class="file-name" id="fileName">—</div><div class="file-detail" id="fileDetail">—</div></div><span class="status" id="fileStatus">Extracted</span><button class="remove-btn" id="removeBtn" title="Remove source file" type="button">×</button></div>
 </section>
 <section class="upload-card database-upload-card">
-  <div class="upload-heading"><span class="step database-step">02</span><div><strong>Upload Database File</strong><small>Product ID, Product Name and Product Price</small></div></div>
-  <div class="dropzone compact-dropzone database-dropzone" id="databaseDropzone">
-    <div><div class="upload-icon database-upload-icon">▦</div><div class="drop-title">Product Database</div><div class="drop-copy">Product prices · XLSX, XLS or CSV · Max 25 MB</div><button class="primary-btn database-btn" id="databaseBrowseBtn" type="button">Choose Database File</button><input id="databaseFileInput" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <div class="upload-heading"><span class="step database-step">02</span><div><strong>Select Product Database</strong><small>Choose a GitHub database containing Product ID, Product Name and Product Price</small></div></div>
+  <div class="database-selector">
+    <div class="database-select-row">
+      <select id="databaseSelect" aria-label="Select product database" disabled><option value="">Loading available databases…</option></select>
+      <button class="light-btn" id="refreshDatabaseBtn" type="button">↻ Refresh</button>
+    </div>
+    <div class="database-help" id="databaseListStatus">Retrieving Excel files from the GitHub databased folder…</div>
   </div>
-  <div class="file-meta" id="databaseFileMeta"><div class="file-icon">▦</div><div class="file-info"><div class="file-name" id="databaseFileName">—</div><div class="file-detail" id="databaseFileDetail">—</div></div><span class="status" id="databaseFileStatus">Ready</span><button class="remove-btn" id="databaseRemoveBtn" title="Remove database file" type="button">×</button></div>
+  <div class="file-meta" id="databaseFileMeta"><div class="file-icon">▦</div><div class="file-info"><div class="file-name" id="databaseFileName">No database selected</div><div class="file-detail" id="databaseFileDetail">Select a database to calculate product profit and loss.</div></div><span class="status" id="databaseFileStatus">Waiting</span></div>
 </section>
 </div>
 <div class="section-head"><div class="section-title"><span class="step">02</span> Extracted Order Preview</div><div class="section-note">Required fields extracted from your original worksheet</div></div>
@@ -202,22 +215,56 @@ function parseDatabaseRows(rows){
  if(!valid)throw new Error('No product records found below the database header.');
  return {database,duplicates,valid};
 }
-async function loadDatabaseFile(file){
- if(!file)return;
- if(!/\.(xlsx|xls|csv)$/i.test(file.name)){showToast('Choose an .xlsx, .xls or .csv database file.');return}
- if(file.size>25*1024*1024){showToast('Database file is larger than 25 MB.');return}
- $('databaseFileMeta').classList.add('show');$('databaseFileName').textContent=file.name;$('databaseFileDetail').textContent=(file.size/1024).toFixed(1)+' KB · Reading database';$('databaseFileStatus').textContent='Reading…';
+const DATABASE_API_URL='https://api.github.com/repos/naveedkhan52u/Tiktok-shop-profit-loss-tool/contents/databased?ref=main';
+async function refreshDatabaseList(){
+ const select=$('databaseSelect'),status=$('databaseListStatus'),refresh=$('refreshDatabaseBtn');
+ select.disabled=true;refresh.disabled=true;status.textContent='Retrieving Excel files from GitHub…';
  try{
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+  const response=await fetch(DATABASE_API_URL,{headers:{Accept:'application/vnd.github+json'}});
+  if(!response.ok)throw new Error(response.status===404?'The databased folder was not found.':'GitHub returned HTTP '+response.status+'.');
+  const files=await response.json();
+  if(!Array.isArray(files))throw new Error('The databased path is not a folder.');
+  const databases=files.filter(file=>file.type==='file'&&/\.(xlsx|xls|csv)$/i.test(file.name)).sort((a,b)=>a.name.localeCompare(b.name));
+  select.innerHTML='';
+  if(!databases.length){
+   select.innerHTML='<option value="">No Excel databases found</option>';
+   status.textContent='No .xlsx, .xls or .csv files found. Add product database files to the GitHub databased folder.';
+   return;
+  }
+  select.innerHTML='<option value="">Select a product database…</option>'+databases.map(file=>'<option value="'+escapeHtml(file.name)+'" data-url="'+escapeHtml(file.download_url||'')+'">'+escapeHtml(file.name)+'</option>').join('');
+  status.textContent=databases.length+' database file'+(databases.length===1?'':'s')+' available in GitHub.';
+ }catch(err){
+  select.innerHTML='<option value="">Could not load databases</option>';
+  status.textContent='Could not retrieve databases: '+err.message+' Use Refresh to try again.';
+ }finally{
+  select.disabled=false;refresh.disabled=false;
+ }
+}
+async function loadSelectedDatabase(fileName,downloadUrl){
+ if(!fileName||!downloadUrl)return;
+ const select=$('databaseSelect');
+ select.disabled=true;$('databaseFileMeta').classList.add('show');
+ $('databaseFileName').textContent=fileName;$('databaseFileDetail').textContent='Downloading and reading database…';
+ $('databaseFileStatus').textContent='Loading…';
+ try{
+  const response=await fetch(downloadUrl);
+  if(!response.ok)throw new Error('Could not download this database (HTTP '+response.status+').');
+  const buffer=await response.arrayBuffer();
+  if(buffer.byteLength>25*1024*1024)throw new Error('Database file is larger than 25 MB.');
+  const wb=XLSX.read(buffer,{type:'array',cellDates:false});
+  if(!wb.SheetNames.length)throw new Error('No worksheet found in this database.');
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true,blankrows:false});
-  const parsed=parseDatabaseRows(rows);state.database=parsed.database;state.duplicateIds=parsed.duplicates;state.databaseFileName=file.name;
-  $('databaseFileName').textContent=file.name;$('databaseFileDetail').textContent=(file.size/1024).toFixed(1)+' KB · '+parsed.valid+' products · '+parsed.duplicates.size+' duplicate IDs flagged';
+  const parsed=parseDatabaseRows(rows);
+  state.database=parsed.database;state.duplicateIds=parsed.duplicates;state.databaseFileName=fileName;
+  $('databaseFileName').textContent=fileName;
+  $('databaseFileDetail').textContent=parsed.valid+' products · '+parsed.duplicates.size+' duplicate IDs flagged';
   $('databaseFileStatus').textContent='✓ Loaded';$('databaseFileStatus').style.background='#e6f8f3';$('databaseFileStatus').style.color='#078875';
   render();showToast(parsed.valid+' database products loaded.');
  }catch(err){
   state.database=new Map();state.duplicateIds=new Set();state.databaseFileName='';
-  $('databaseFileStatus').textContent='Needs attention';$('databaseFileStatus').style.background='#fff0f0';$('databaseFileStatus').style.color='#c34b59';$('databaseFileDetail').textContent=err.message;render();showToast('Database upload failed: '+err.message);
- }
+  $('databaseFileStatus').textContent='Needs attention';$('databaseFileStatus').style.background='#fff0f0';$('databaseFileStatus').style.color='#c34b59';
+  $('databaseFileDetail').textContent=err.message;render();showToast('Database loading failed: '+err.message);
+ }finally{select.disabled=false}
 }
 function formatRM(v){return 'RM '+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function updateSummary(){const orders=new Set(state.rows.map(r=>String(r.order??'').trim()).filter(Boolean)).size;const revenue=state.rows.reduce((sum,r)=>sum+(numericValue(r.subtotal)??0),0);const commission=state.rows.reduce((sum,r)=>sum+Math.abs(numericValue(r.fees)??0),0);const earning=state.rows.reduce((sum,r)=>sum+(productRevenue(r)??0),0);let totalProfit=0,totalLoss=0;state.rows.forEach(r=>{const result=productProfitLoss(r);if(result.status==='profit')totalProfit+=result.value;else if(result.status==='loss')totalLoss+=Math.abs(result.value)});const ordersValue=document.querySelector('.orders-card .card-value');const revenueValue=document.querySelector('.revenue-card .card-value');const commissionValue=document.querySelector('.commission-card .card-value');const earningValue=document.querySelector('.deduction-card .card-value');const profitValue=document.querySelector('.profit-card .card-value');const lossValue=document.querySelector('.loss-card .card-value');if(ordersValue)ordersValue.textContent=orders.toLocaleString('en-MY');if(revenueValue)revenueValue.textContent=formatRM(revenue);if(commissionValue)commissionValue.textContent=formatRM(commission);if(earningValue)earningValue.textContent=formatRM(earning);if(profitValue)profitValue.textContent=formatRM(totalProfit);if(lossValue)lossValue.textContent=formatRM(totalLoss)}
@@ -336,12 +383,14 @@ async function loadFile(file){
 }
 $('downloadPreviewBtn').addEventListener('click',downloadPreviewExcel);
 $('browseBtn').addEventListener('click',()=>$('fileInput').click());
-$('databaseBrowseBtn').addEventListener('click',()=>$('databaseFileInput').click());
-$('databaseFileInput').addEventListener('change',e=>loadDatabaseFile(e.target.files[0]));
-$('databaseDropzone').addEventListener('dragover',e=>{e.preventDefault();$('databaseDropzone').classList.add('drag')});
-$('databaseDropzone').addEventListener('dragleave',()=>$('databaseDropzone').classList.remove('drag'));
-$('databaseDropzone').addEventListener('drop',e=>{e.preventDefault();$('databaseDropzone').classList.remove('drag');loadDatabaseFile(e.dataTransfer.files[0])});
-$('databaseRemoveBtn').addEventListener('click',()=>{state.database=new Map();state.duplicateIds=new Set();state.databaseFileName='';$('databaseFileInput').value='';$('databaseFileMeta').classList.remove('show');render();showToast('Database file removed.')});
+$('databaseSelect').addEventListener('change',e=>{
+ const option=e.target.selectedOptions[0];
+ if(!option||!option.value){state.database=new Map();state.duplicateIds=new Set();state.databaseFileName='';$('databaseFileMeta').classList.remove('show');render();return}
+ const url=option.dataset.url||'https://raw.githubusercontent.com/naveedkhan52u/Tiktok-shop-profit-loss-tool/main/databased/'+encodeURIComponent(option.value);
+ loadSelectedDatabase(option.value,url);
+});
+$('refreshDatabaseBtn').addEventListener('click',refreshDatabaseList);
+refreshDatabaseList();
 $('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag')});
 $('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));
