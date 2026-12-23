@@ -156,7 +156,7 @@
   <div class="ads-calculator">
     <div class="ads-controls">
       <label class="ads-field-label" for="adsDailyBudget">Daily Ads Budget <span>(RM)</span></label>
-      <div class="ads-amount-wrap"><span>RM</span><input id="adsDailyBudget" type="number" min="0" step="0.01" value="10" placeholder="Enter daily amount" inputmode="decimal"></div>
+      <div class="ads-amount-wrap"><span>RM</span><input id="adsDailyBudget" type="number" min="0" step="0.01" value="0" placeholder="Enter daily amount" inputmode="decimal"></div>
       <div class="ads-period-head"><label class="ads-field-label" for="adsDays">Running Ads Period</label><span id="adsDaysLabel">1 day</span></div>
       <select id="adsDays" class="ads-days-select" aria-label="Select number of advertising days"></select>
       <div class="ads-presets-label">Quick investment periods</div>
@@ -482,7 +482,7 @@ $('adsDays').addEventListener('change',updateAdsCalculator);
 document.querySelectorAll('.ads-preset').forEach(btn=>btn.addEventListener('click',()=>{
  $('adsDays').value=btn.dataset.days;updateAdsCalculator();
 }));
-initAdsCalculator();$('adsDailyBudget').value='10';updateAdsCalculator();
+initAdsCalculator();$('adsDailyBudget').value='0';updateAdsCalculator();
 
 $('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag')});
