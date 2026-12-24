@@ -142,9 +142,9 @@
 </section>
 <section class="summary-grid" aria-label="Financial summary">
   <div class="summary-card orders-card"><div class="card-label">▤ &nbsp; Total Orders</div><div class="card-value">0</div><div class="card-foot">Unique order IDs</div></div>
-  <div class="summary-card revenue-card"><div class="card-label">↗ &nbsp; Total Revenue</div><div class="card-value">—</div><div class="card-foot">Calculation coming next</div></div>
-  <div class="summary-card commission-card"><div class="card-label">％ &nbsp; Total Commission</div><div class="card-value">—</div><div class="card-foot">Calculation coming next</div></div>
-  <div class="summary-card deduction-card"><div class="card-label">↓ &nbsp; Total Earning Deduction</div><div class="card-value">—</div><div class="card-foot">After commission deduction</div></div>
+  <div class="summary-card revenue-card"><div class="card-label">↗ &nbsp; Total Amount of Order</div><div class="card-value">—</div><div class="card-foot">Calculation coming next</div></div>
+  <div class="summary-card commission-card"><div class="card-label">％ &nbsp; Total Deduction of Commission</div><div class="card-value">—</div><div class="card-foot">Calculation coming next</div></div>
+  <div class="summary-card deduction-card"><div class="card-label">↓ &nbsp; Total Earning After commission deduction</div><div class="card-value">—</div><div class="card-foot">After commission deduction</div></div>
   <div class="summary-card profit-card"><div class="card-label">↑ &nbsp; Total Profit</div><div class="card-value">—</div><div class="card-foot">Sum of profitable products</div></div>
   <div class="summary-card loss-card"><div class="card-label">↘ &nbsp; Total Loss</div><div class="card-value">—</div><div class="card-foot">Sum of loss-making products</div></div>
 </section>
@@ -391,9 +391,9 @@ function createSummaryWorksheet(){
  const adsSpending=getAdsSpending();
  const cards=[
   {name:'TOTAL ORDERS',value:new Set(state.rows.map(r=>String(r.order??'').trim()).filter(Boolean)).size,detail:'Unique order IDs',kind:'count',color:'3978EE'},
-  {name:'TOTAL REVENUE',value:state.rows.reduce((s,r)=>s+(numericValue(r.subtotal)??0),0),detail:'Subtotal before discounts',kind:'money',color:'2879E8'},
-  {name:'TOTAL COMMISSION',value:state.rows.reduce((s,r)=>s+Math.abs(numericValue(r.fees)??0),0),detail:'Absolute Total Fees',kind:'money',color:'7654DC'},
-  {name:'TOTAL EARNING DEDUCTION',value:state.rows.reduce((s,r)=>s+(productRevenue(r)??0),0),detail:'Revenue after fee deduction',kind:'money',color:'D98528'},
+  {name:'TOTAL AMOUNT OF ORDER',value:state.rows.reduce((s,r)=>s+(numericValue(r.subtotal)??0),0),detail:'Subtotal before discounts',kind:'money',color:'2879E8'},
+  {name:'TOTAL DEDUCTION OF COMMISSION',value:state.rows.reduce((s,r)=>s+Math.abs(numericValue(r.fees)??0),0),detail:'Absolute Total Fees',kind:'money',color:'7654DC'},
+  {name:'TOTAL EARNING AFTER COMMISSION DEDUCTION',value:state.rows.reduce((s,r)=>s+(productRevenue(r)??0),0),detail:'Revenue after fee deduction',kind:'money',color:'D98528'},
   {name:'TOTAL PROFIT',value:productProfit-adsSpending,detail:'Product profit minus estimated ads spending',kind:'money',color:'0B9B82'},
   {name:'TOTAL LOSS',value:productLoss+adsSpending,detail:'Product loss plus estimated ads spending',kind:'money',color:'D94D68'}
  ];
